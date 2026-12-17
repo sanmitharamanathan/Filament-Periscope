@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Filament Periscope — Vacuum Tube Optics Puzzle</title>
+  <link rel="icon" type="image/png" href="assets/images/filament-emblem.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="lab-shell">
+    <!-- Top Laboratory Telemetry HUD -->
+    <header class="hud-bar" aria-label="Laboratory Telemetry">
+      <div class="hud-brand">
+        <img
+          src="assets/images/filament-emblem.png"
+          alt="Filament Periscope Emblem"
+          class="hud-emblem"
+          width="32"
+          height="32"
+        />
+        <div class="hud-title-group">
+          <span class="hud-kicker">VACUUM OPTICS LAB // BAY-09</span>
+          <h1 class="hud-title">FILAMENT PERISCOPE</h1>
+        </div>
+      </div>
+
+      <div class="hud-telemetry">
+        <div class="telemetry-pill">
+          <span class="pill-label">CHAMBER</span>
+          <span class="pill-value" id="hud-chamber">01 / 08</span>
+        </div>
+        <div class="telemetry-pill wide">
+          <span class="pill-label">DESIGNATION</span>
+          <span class="pill-value amber" id="hud-name">CATHODE IGNITION</span>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">TUBES LIT</span>
+          <span class="pill-value cyan" id="hud-targets">0 / 1</span>
+        </div>
+        <div class="telemetry-pill">
+          <span class="pill-label">MOVES</span>
+          <span class="pill-value" id="hud-moves">0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="lab-btn" id="btn-undo" title="Undo Move (Z)">UNDO <kbd>Z</kbd></button>
+        <button type="button" class="lab-btn" id="btn-reset" title="Reset Chamber (Backspace)">RESET <kbd>⌫</kbd></button>
+        <button type="button" class="lab-btn" id="btn-labels" title="Toggle Diagnostic Labels (H)">LABELS <kbd>H</kbd></button>
+        <button type="button" class="lab-btn" id="btn-mute" title="Toggle Audio (M)">AUDIO <kbd>M</kbd></button>
+        <button type="button" class="lab-btn accent" id="btn-pause" title="Chamber Menu / Pause (Esc / P)">MENU <kbd>P</kbd></button>
+      </div>
+    </header>
+
+    <!-- Single-Screen Canvas Viewport -->
+    <main class="stage-container">
+      <div class="bezel-frame">
+        <canvas
+          id="game-canvas"
+          width="990"
+          height="630"
+          tabindex="0"
+          aria-label="Filament Periscope Vacuum Chamber"
+        ></canvas>
+
+        <!-- Title Overlay -->
+        <section class="overlay-panel" id="overlay-title" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+          <div class="overlay-card title-card">
+            <img
+              src="assets/images/vacuum-tube-diagram.svg"
+              alt="Vacuum Tube Schematic"
+              class="title-diagram"
+              width="104"
+              height="142"
+            />
+            <div class="title-copy">
+              <span class="overlay-badge">EXPERIMENTAL OPTICS TERMINAL</span>
+              <h2 id="title-heading">FILAMENT PERISCOPE</h2>
+              <p class="overlay-desc">
+                Route incandescent tungsten beams through evacuated borosilicate chambers.
+                Align periscope prisms, glide magnetic rail carriages, excite neon cells, and
+                energize every vacuum triode simultaneously.
+              </p>
+              <div class="key-grid">
+                <div class="key-chip"><kbd>WASD</kbd> / <kbd>ARROWS</kbd><span>Move Reticle / Slide</span></div>
+                <div class="key-chip"><kbd>SPACE</kbd> / <kbd>E</kbd><span>Rotate Periscope</span></div>
+                <div class="key-chip"><kbd>F</kbd><span>Clamp Rail Pod</span></div>
+                <div class="key-chip"><kbd>TAB</kbd><span>Cycle Nodes</span></div>
+              </div>
+              <div class="overlay-cta-row">
+                <button type="button" class="primary-btn" id="btn-start">
+                  INITIALIZE LAB <kbd>ENTER</kbd>
+                </button>
+                <button type="button" class="secondary-btn" id="btn-title-levels">
+                  SELECT CHAMBER <kbd>L</kbd>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pause / Chamber Select Overlay -->
+        <section class="overlay-panel hidden" id="overlay-pause" role="dialog" aria-modal="true" aria-labelledby="pause-heading">
+          <div class="overlay-card menu-card">
+            <div class="menu-header">
+              <div>
+                <span class="overlay-badge">SYSTEM STANDBY</span>
+                <h2 id="pause-heading">CHAMBER MATRIX</h2>
+              </div>
+              <button type="button" class="lab-btn accent" id="btn-resume">RESUME <kbd>ESC</kbd></button>
+            </div>
+            <div class="chamber-grid" id="chamber-grid"></div>
+            <div class="legend-strip">
+              <span><strong>EMITTER</strong> Fires Tungsten / Cyan Beam</span>
+              <span><strong>MIRROR</strong> Reflects 90° (<kbd>SPACE</kbd>)</span>
+              <span><strong>RAIL POD</strong> Clamp (<kbd>F</kbd>) &amp; Slide</span>
+              <span><strong>SPLITTER</strong> 50/50 Straight + 90°</span>
+              <span><strong>NEON CELL</strong> Shifts Amber → Cyan</span>
+              <span><strong>RELAY + VALVE</strong> Sensor Opens Shutter</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chamber Complete Overlay -->
+        <section class="overlay-panel hidden" id="overlay-complete" role="dialog" aria-modal="true" aria-labelledby="complete-heading">
+          <div class="overlay-card compact-card">
+            <span class="overlay-badge cyan-badge">RESONANCE STABILIZED</span>
+            <h2 id="complete-heading">CHAMBER ENERGIZED</h2>
+            <p class="overlay-desc" id="complete-subtitle">All target vacuum triodes reached steady filament emission.</p>
+            <div class="stats-row">
+              <div class="stat-box">
+                <span class="stat-label">ADJUSTMENTS</span>
+                <span class="stat-val" id="complete-moves">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">BEST RECORD</span>
+                <span class="stat-val cyan" id="complete-best">0</span>
+              </div>
+            </div>
+            <div class="overlay-cta-row">
+              <button type="button" class="primary-btn" id="btn-next-level">
+                NEXT CHAMBER <kbd>ENTER</kbd>
+              </button>
+              <button type="button" class="secondary-btn" id="btn-replay-level">
+                REPLAY <kbd>⌫</kbd>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Campaign Victory Overlay -->
+        <section class="overlay-panel hidden" id="overlay-victory" role="dialog" aria-modal="true" aria-labelledby="victory-heading">
+          <div class="overlay-card compact-card">
+            <span class="overlay-badge">ALL 8 CHAMBERS SYNCHRONIZED</span>
+            <h2 id="victory-heading">ARRAY CALIBRATION COMPLETE</h2>
+            <p class="overlay-desc">
+              Every tungsten cathode, neon ionizer, and magnetic periscope across Bay-09 is operating at peak vacuum resonance.
+            </p>
+            <div class="stats-row">
+              <div class="stat-box">
+                <span class="stat-label">CHAMBERS SOLVED</span>
+                <span class="stat-val cyan" id="victory-solved">8 / 8</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">TOTAL MOVES</span>
+                <span class="stat-val amber" id="victory-moves">0</span>
+              </div>
+            </div>
+            <div class="overlay-cta-row">
+              <button type="button" class="primary-btn" id="btn-restart-campaign">
+                RECALIBRATE FROM 01 <kbd>ENTER</kbd>
+              </button>
+              <button type="button" class="secondary-btn" id="btn-victory-menu">
+                CHAMBER MATRIX <kbd>L</kbd>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom Inspector & Keyboard Guide Bar -->
+    <footer class="inspector-bar" aria-label="Reticle Inspector and Controls">
+      <div class="inspector-readout">
+        <span class="status-dot" id="inspector-dot"></span>
+        <span class="inspector-coords" id="inspector-coords">[R3:C5]</span>
+        <span class="inspector-text" id="inspector-text">ROTATABLE PERISCOPE — Press SPACE or E to rotate 90°</span>
+      </div>
+      <div class="controls-mini">
+        <span><kbd>WASD</kbd>/<kbd>ARROWS</kbd> Move</span>
+        <span><kbd>SPACE</kbd>/<kbd>E</kbd> Rotate</span>
+        <span><kbd>F</kbd> Clamp Rail</span>
+        <span><kbd>TAB</kbd> Next Node</span>
+        <span><kbd>Z</kbd> Undo</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
